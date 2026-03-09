@@ -13,10 +13,16 @@
     <p><strong>Reunião:</strong> {{ $meeting->title }}</p>
 
     <p>
-        <a href="{{ route('meeting.agenda.create', ['id' => Crypt::encrypt($meeting->id)]) }}">Adicionar pauta</a>
-        |
+        @if($meeting->status !== 'finished')
+            <a href="{{ route('meeting.agenda.create', ['id' => Crypt::encrypt($meeting->id)]) }}">Adicionar pauta</a>
+            |
+        @endif
         <a href="{{ route('meeting.details', ['id' => Crypt::encrypt($meeting->id)]) }}">Voltar para detalhes</a>
     </p>
+
+    @if($meeting->status === 'finished')
+        <p>Reunião finalizada: alterações de pauta estão bloqueadas.</p>
+    @endif
 
     @if($agendas->count() === 0)
         <p>Não existem pautas cadastradas para esta reunião.</p>
@@ -37,14 +43,18 @@
                         <td>{{ $a->title }}</td>
                         <td>{{ $a->description }}</td>
                         <td>
-                            <form method="POST" action="{{ route('meeting.agenda.destroy.submit', ['meetingId' => Crypt::encrypt($meeting->id), 'agendaId' => Crypt::encrypt($a->id)]) }}">
-                                @csrf
-                                <button type="submit" onclick="return confirm('Remover pauta?')">Remover</button>
-                            </form>
+                            @if($meeting->status !== 'finished')
+                                <a href="{{ route('meeting.agenda.edit', ['meetingId' => Crypt::encrypt($meeting->id), 'agendaId' => Crypt::encrypt($a->id)]) }}">Editar</a>
+                                <form method="POST" action="{{ route('meeting.agenda.destroy.submit', ['meetingId' => Crypt::encrypt($meeting->id), 'agendaId' => Crypt::encrypt($a->id)]) }}">
+                                    @csrf
+                                    <button type="submit" onclick="return confirm('Tem certeza que deseja remover este registro?')">Remover</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
+        {{ $agendas->withQueryString()->links() }}
     @endif
 @endsection

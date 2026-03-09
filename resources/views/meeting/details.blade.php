@@ -3,6 +3,10 @@
 @section('content')
     <h1>{{ $subtitle }}</h1>
 
+    @if(session()->has('message'))
+        <p>{{ session('message') }}</p>
+    @endif
+
     {!! showServerError() !!}
 
     <p><strong>ID:</strong> {{ $meeting->id }}</p>
@@ -12,6 +16,22 @@
     <p><strong>Data:</strong> {{ $meeting->meeting_date }}</p>
     <p><strong>Local:</strong> {{ $meeting->location }}</p>
     <p><strong>Status:</strong> {{ $meeting->status }}</p>
+
+    <p>
+        @if($meeting->status === 'scheduled')
+            <form action="{{ route('meeting.start.submit', ['id' => Crypt::encrypt($meeting->id)]) }}" method="post">
+                @csrf
+                <button type="submit">Iniciar Reuniao</button>
+            </form>
+        @endif
+
+        @if($meeting->status === 'in_progress')
+            <form action="{{ route('meeting.finish.submit', ['id' => Crypt::encrypt($meeting->id)]) }}" method="post">
+                @csrf
+                <button type="submit">Encerrar Reuniao</button>
+            </form>
+        @endif
+    </p>
 
     <p>
         <a href="{{ route('meeting.index') }}">Voltar para lista</a>
@@ -28,4 +48,14 @@
         |
         <a href="{{ route('meeting.action.index', ['id' => Crypt::encrypt($meeting->id)]) }}">Ações</a>
     </p>
+
+    <h2>Indicadores</h2>
+    <ul>
+        <li>Total de participantes: {{ $totalParticipants ?? 0 }}</li>
+        <li>Total de pautas: {{ $totalAgendas ?? 0 }}</li>
+        <li>Total de atas: {{ $totalMinutes ?? 0 }}</li>
+        <li>Total de ações: {{ $totalActions ?? 0 }}</li>
+        <li>Ações pendentes: {{ $actionsPending ?? 0 }}</li>
+        <li>Ações concluídas: {{ $actionsCompleted ?? 0 }}</li>
+    </ul>
 @endsection

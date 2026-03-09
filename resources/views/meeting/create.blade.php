@@ -50,9 +50,6 @@
             <select id="status" name="status">
                 <option value="">Selecione</option>
                 <option value="scheduled" @selected(old('status') === 'scheduled')>Agendada</option>
-                <option value="in_progress" @selected(old('status') === 'in_progress')>Em andamento</option>
-                <option value="finished" @selected(old('status') === 'finished')>Finalizada</option>
-                <option value="cancelled" @selected(old('status') === 'cancelled')>Cancelada</option>
             </select>
             {!! showValidationError('status', $errors) !!}
         </div>

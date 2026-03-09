@@ -30,6 +30,13 @@
     <title>{{ $subtitle ?? 'Sistema' }}</title>
 </head>
 <body>
+    @auth
+        <form action="{{ route('logout.submit') }}" method="post">
+            @csrf
+            <button type="submit">Sair</button>
+        </form>
+    @endauth
+
     @yield('content')
 </body>
 </html>

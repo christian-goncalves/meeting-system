@@ -12,6 +12,10 @@
 
     <p><strong>Reunião:</strong> {{ $meeting->title }}</p>
 
+    @if($meeting->status !== 'finished')
+        <p>Presença oficial fica disponível após o encerramento da reunião.</p>
+    @endif
+
     <p>
         <a href="{{ route('meeting.participant.create', ['id' => Crypt::encrypt($meeting->id)]) }}">Adicionar participante</a>
         |
@@ -37,14 +41,20 @@
                         <td>{{ $p->role }}</td>
                         <td>{{ $p->attendance }}</td>
                         <td>
+                            <a href="{{ route('meeting.participant.edit', ['meetingId' => Crypt::encrypt($meeting->id), 'participantId' => Crypt::encrypt($p->id)]) }}">Editar</a>
+                            @if($meeting->status === 'finished')
+                                |
+                                <a href="{{ route('meeting.participant.attendance', ['meetingId' => Crypt::encrypt($meeting->id), 'participantId' => Crypt::encrypt($p->id)]) }}">Presença</a>
+                            @endif
                             <form method="POST" action="{{ route('meeting.participant.destroy.submit', ['meetingId' => Crypt::encrypt($meeting->id), 'participantId' => Crypt::encrypt($p->id)]) }}">
                                 @csrf
-                                <button type="submit" onclick="return confirm('Remover participante?')">Remover</button>
+                                <button type="submit" onclick="return confirm('Tem certeza que deseja remover este registro?')">Remover</button>
                             </form>
                         </td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
+        {{ $participants->withQueryString()->links() }}
     @endif
 @endsection

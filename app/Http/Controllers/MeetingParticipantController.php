@@ -24,7 +24,7 @@ class MeetingParticipantController extends BaseController
             abort(404);
         }
 
-        $participants = MeetingParticipant::where('id_meeting', $meeting->id)->with('user')->get();
+        $participants = MeetingParticipant::where('id_meeting', $meeting->id)->with('user')->paginate(15);
 
         $data = [
             'subtitle' => 'Participantes da reunião',
@@ -116,5 +116,141 @@ class MeetingParticipantController extends BaseController
 
         return redirect()->route('meeting.participant.index', ['id' => Crypt::encrypt($idMeetingDec)])
             ->with('message', 'Participante removido com sucesso.');
+    }
+
+    public function edit($idMeeting, $idParticipant)
+    {
+        try {
+            $idMeetingDec = Crypt::decrypt($idMeeting);
+            $idParticipantDec = Crypt::decrypt($idParticipant);
+        } catch (\Exception $e) {
+            abort(404);
+        }
+
+        $meeting = Meeting::find($idMeetingDec);
+        if (!$meeting) {
+            abort(404);
+        }
+
+        $participant = MeetingParticipant::where('id', $idParticipantDec)->where('id_meeting', $idMeetingDec)->with('user')->first();
+        if (!$participant) {
+            abort(404);
+        }
+
+        $data = [
+            'subtitle' => 'Editar participante',
+            'meeting' => $meeting,
+            'participant' => $participant,
+        ];
+
+        return view('meeting_participant.edit', $data);
+    }
+
+    public function editSubmit(Request $request, $idMeeting, $idParticipant)
+    {
+        try {
+            $idMeetingDec = Crypt::decrypt($idMeeting);
+            $idParticipantDec = Crypt::decrypt($idParticipant);
+        } catch (\Exception $e) {
+            abort(404);
+        }
+
+        $meeting = Meeting::find($idMeetingDec);
+        if (!$meeting) {
+            abort(404);
+        }
+
+        $participant = MeetingParticipant::where('id', $idParticipantDec)->where('id_meeting', $idMeetingDec)->first();
+        if (!$participant) {
+            abort(404);
+        }
+
+        $messages = [
+            'role.required' => 'O papel é obrigatório.',
+            'role.in' => 'O papel selecionado é inválido.',
+        ];
+
+        $validated = $request->validate([
+            'role' => 'required|in:organizer,participant,guest',
+        ], $messages);
+
+        $participant->role = $validated['role'];
+        $participant->save();
+
+        return redirect()->route('meeting.participant.index', ['id' => Crypt::encrypt($meeting->id)])
+            ->with('message', 'Participante atualizado com sucesso.');
+    }
+
+    public function attendance($idMeeting, $idParticipant)
+    {
+        try {
+            $idMeetingDec = Crypt::decrypt($idMeeting);
+            $idParticipantDec = Crypt::decrypt($idParticipant);
+        } catch (\Exception $e) {
+            abort(404);
+        }
+
+        $meeting = Meeting::find($idMeetingDec);
+        if (!$meeting) {
+            abort(404);
+        }
+
+        $participant = MeetingParticipant::where('id', $idParticipantDec)->where('id_meeting', $idMeetingDec)->with('user')->first();
+        if (!$participant) {
+            abort(404);
+        }
+
+        if ($meeting->status !== 'finished') {
+            return redirect()->route('meeting.participant.index', ['id' => Crypt::encrypt($meeting->id)])
+                ->with('server_error', 'A presenca oficial so pode ser atualizada apos o encerramento da reuniao.');
+        }
+
+        $data = [
+            'subtitle' => 'Atualizar Presenca',
+            'meeting' => $meeting,
+            'participant' => $participant,
+        ];
+
+        return view('meeting_participant.attendance', $data);
+    }
+
+    public function attendanceSubmit(Request $request, $idMeeting, $idParticipant)
+    {
+        try {
+            $idMeetingDec = Crypt::decrypt($idMeeting);
+            $idParticipantDec = Crypt::decrypt($idParticipant);
+        } catch (\Exception $e) {
+            abort(404);
+        }
+
+        $meeting = Meeting::find($idMeetingDec);
+        if (!$meeting) {
+            abort(404);
+        }
+
+        $participant = MeetingParticipant::where('id', $idParticipantDec)->where('id_meeting', $idMeetingDec)->first();
+        if (!$participant) {
+            abort(404);
+        }
+
+        if ($meeting->status !== 'finished') {
+            return redirect()->route('meeting.participant.index', ['id' => Crypt::encrypt($meeting->id)])
+                ->with('server_error', 'A presenca oficial so pode ser atualizada apos o encerramento da reuniao.');
+        }
+
+        $messages = [
+            'attendance.required' => 'A presença é obrigatória.',
+            'attendance.in' => 'O status de presença é inválido.',
+        ];
+
+        $validated = $request->validate([
+            'attendance' => 'required|in:present,absent',
+        ], $messages);
+
+        $participant->attendance = $validated['attendance'];
+        $participant->save();
+
+        return redirect()->route('meeting.participant.index', ['id' => Crypt::encrypt($meeting->id)])
+            ->with('message', 'Presenca atualizada com sucesso.');
     }
 }

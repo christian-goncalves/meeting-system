@@ -22,6 +22,18 @@
         @csrf
 
         <div>
+            <label>Responsável</label>
+            <select name="id_user">
+                <option value="">-- selecione --</option>
+                @foreach($participants as $participant)
+                    <option value="{{ $participant->id_user }}" {{ old('id_user') == $participant->id_user ? 'selected' : '' }}>
+                        {{ $participant->user ? $participant->user->name : '-' }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
             <label>Título</label>
             <input type="text" name="title" value="{{ old('title') }}" />
         </div>

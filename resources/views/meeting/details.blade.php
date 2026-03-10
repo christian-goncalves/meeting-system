@@ -47,6 +47,10 @@
         <a href="{{ route('meeting.minute.index', ['id' => Crypt::encrypt($meeting->id)]) }}">Ata</a>
         |
         <a href="{{ route('meeting.action.index', ['id' => Crypt::encrypt($meeting->id)]) }}">Ações</a>
+        |
+        <a href="{{ route('meeting.attachment.index', ['id' => Crypt::encrypt($meeting->id)]) }}">Anexos</a>
+        |
+        <a href="{{ route('meeting.export', ['id' => Crypt::encrypt($meeting->id)]) }}">Exportar</a>
     </p>
 
     <h2>Indicadores</h2>

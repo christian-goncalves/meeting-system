@@ -18,4 +18,9 @@ class MeetingMinute extends Model
     {
         return $this->belongsTo(User::class, 'id_user');
     }
+
+    public function comments()
+    {
+        return $this->hasMany(MeetingMinuteComment::class, 'id_meeting_minute');
+    }
 }

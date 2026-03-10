@@ -4,12 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\Meeting;
 use App\Models\MeetingAgenda;
+use App\Models\History;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Routing\Controller as BaseController;
 
 class MeetingAgendaController extends BaseController
 {
+    private function logHistory($entityType, $entityId, $action, $description)
+    {
+        $history = new History();
+        $history->entity_type = $entityType;
+        $history->entity_id = $entityId;
+        $history->action = $action;
+        $history->id_user = auth()->id();
+        $history->description = $description;
+        $history->save();
+    }
+
     public function index($id)
     {
         try {
@@ -23,7 +35,7 @@ class MeetingAgendaController extends BaseController
             abort(404);
         }
 
-        $agendas = MeetingAgenda::where('id_meeting', $meeting->id)->orderBy('sort_order', 'asc')->paginate(15);
+        $agendas = MeetingAgenda::where('id_meeting', $meeting->id)->orderBy('sort_order', 'asc')->paginate(3);
 
         $data = [
             'subtitle' => 'Pautas da Reunião',
@@ -100,6 +112,13 @@ class MeetingAgendaController extends BaseController
         $agenda->sort_order = $validated['sort_order'];
         $agenda->save();
 
+        $this->logHistory(
+            'meeting_agenda',
+            $agenda->id,
+            'create',
+            'Pauta criada: ' . $agenda->title . '.'
+        );
+
         return redirect()->route('meeting.agenda.index', ['id' => Crypt::encrypt($meeting->id)])
             ->with('message', 'Pauta adicionada com sucesso.');
     }
@@ -129,6 +148,13 @@ class MeetingAgendaController extends BaseController
         }
 
         $agenda->delete();
+
+        $this->logHistory(
+            'meeting_agenda',
+            $agenda->id,
+            'delete',
+            'Pauta removida: ' . $agenda->title . '.'
+        );
 
         return redirect()->route('meeting.agenda.index', ['id' => Crypt::encrypt($idMeetingDec)])
             ->with('message', 'Pauta removida com sucesso.');
@@ -206,10 +232,18 @@ class MeetingAgendaController extends BaseController
             'sort_order' => 'required|integer',
         ], $messages);
 
+        $oldTitle = $agenda->title;
         $agenda->title = $validated['title'];
         $agenda->description = $validated['description'];
         $agenda->sort_order = $validated['sort_order'];
         $agenda->save();
+
+        $this->logHistory(
+            'meeting_agenda',
+            $agenda->id,
+            'update',
+            'Pauta atualizada: ' . $oldTitle . ' -> ' . $agenda->title . '.'
+        );
 
         return redirect()->route('meeting.agenda.index', ['id' => Crypt::encrypt($meeting->id)])
             ->with('message', 'Pauta atualizada com sucesso.');

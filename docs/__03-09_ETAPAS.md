@@ -148,111 +148,111 @@ A tela de detalhes já é o hub natural desse módulo.
 
 ## Fase 5 — Colaboração e histórico
 
-### 26. Comentários em atas
+    ### 26. Comentários em atas
 
-Permitir revisão ou observações sobre a ata.
+    Permitir revisão ou observações sobre a ata.
 
-### 27. Histórico de alterações
+    ### 27. Histórico de alterações
 
-Registrar quem alterou status, presença, pautas, atas e ações.
+    Registrar quem alterou status, presença, pautas, atas e ações.
 
-### 28. Anexos
+    ### 28. Anexos
 
-Permitir anexar documentos da reunião, como PDFs, imagens e arquivos de apoio.
+    Permitir anexar documentos da reunião, como PDFs, imagens e arquivos de apoio.
 
-### 29. Notificações internas
+    ### 29. Notificações internas
 
-Notificar usuários sobre:
+    Notificar usuários sobre:
 
-* reunião criada
-* ação atribuída
-* ação vencendo
-* reunião finalizada
+    * reunião criada
+    * ação atribuída
+    * ação vencendo
+    * reunião finalizada
 
 ---
 
 ## Fase 6 — Relatórios e escala
 
-### 30. Exportação e relatórios
+    ### 30. Exportação e relatórios
 
-Gerar exportação consolidada de reunião com:
+    Gerar exportação consolidada de reunião com:
 
-* dados da reunião
-* participantes
-* pauta
-* ata
-* ações
+    * dados da reunião
+    * participantes
+    * pauta
+    * ata
+    * ações
 
----
+    ---
 
-# Priorização prática
+    # Priorização prática
 
-## Prioridade P1
+    ## Prioridade P1
 
-Essas são as features de maior ROI imediato:
+    Essas são as features de maior ROI imediato:
 
-1. Login
-2. Logout
-3. Middleware auth
-4. Remover fallback de usuário
-5. Associar usuário à organização
-6. Editar reunião
-7. Editar ação
-8. Editar ata
+    1. Login
+    2. Logout
+    3. Middleware auth
+    4. Remover fallback de usuário
+    5. Associar usuário à organização
+    6. Editar reunião
+    7. Editar ação
+    8. Editar ata
 
-## Prioridade P2
+    ## Prioridade P2
 
-Depois disso:
+    Depois disso:
 
-9. Editar pauta
-10. Editar participante
-11. Workflow de status da reunião
-12. Presença oficial
-13. Paginação
-14. Busca
-15. Dashboard da reunião
+    9. Editar pauta
+    10. Editar participante
+    11. Workflow de status da reunião
+    12. Presença oficial
+    13. Paginação
+    14. Busca
+    15. Dashboard da reunião
 
-## Prioridade P3
+    ## Prioridade P3
 
-Por fim:
+    Por fim:
 
-16. Comentários
-17. Histórico
-18. Anexos
-19. Notificações
-20. Exportação
+    16. Comentários
+    17. Histórico
+    18. Anexos
+    19. Notificações
+    20. Exportação
 
----
+    ---
 
-# Próximo passo recomendado agora
+    # Próximo passo recomendado agora
 
-O próximo passo mais lógico continua sendo:
+    O próximo passo mais lógico continua sendo:
 
-```text
-Implementar autenticação de usuários e proteger as rotas do sistema.
-```
+    ```text
+    Implementar autenticação de usuários e proteger as rotas do sistema.
+    ```
 
-Porque o projeto já tem domínio funcional, mas ainda não tem camada de acesso consolidada. As rotas existem, os módulos existem, e a operação real depende de identificar corretamente o usuário responsável por reunião, ata e ação.  
+    Porque o projeto já tem domínio funcional, mas ainda não tem camada de acesso consolidada. As rotas existem, os módulos existem, e a operação real depende de identificar corretamente o usuário responsável por reunião, ata e ação.  
 
-# Como transformar isso em execução
+    # Como transformar isso em execução
 
-A melhor mecânica é trabalhar assim:
+    A melhor mecânica é trabalhar assim:
 
-* escolher 1 feature do roadmap
-* transformar em prompt de implementação para o CODEX
-* validar se o CODEX preservou o padrão do projeto
-* só então avançar para a próxima feature
+    * escolher 1 feature do roadmap
+    * transformar em prompt de implementação para o CODEX
+    * validar se o CODEX preservou o padrão do projeto
+    * só então avançar para a próxima feature
 
-No seu caso, a sequência executiva ideal é:
+    No seu caso, a sequência executiva ideal é:
 
-```text
-1. Autenticação
-2. Proteção de rotas
-3. Remoção do fallback de user
-4. Associação User -> Organization
-5. Edição de Meeting
-6. Edição de MeetingAction
-7. Edição de MeetingMinute
+    ```text
+    1. Autenticação
+    2. Proteção de rotas
+    3. Remoção do fallback de user
+    4. Associação User -> Organization
+    5. Edição de Meeting
+    6. Edição de MeetingAction
+    7. Edição de MeetingMinute
 ```
 
 Posso converter esse roadmap em um **backlog priorizado em formato de sprint**, já pronto para você executar no CODEX.

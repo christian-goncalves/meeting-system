@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Meeting;
 use App\Models\MeetingParticipant;
+use App\Models\History;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -11,6 +12,17 @@ use Illuminate\Routing\Controller as BaseController;
 
 class MeetingParticipantController extends BaseController
 {
+    private function logHistory($entityType, $entityId, $action, $description)
+    {
+        $history = new History();
+        $history->entity_type = $entityType;
+        $history->entity_id = $entityId;
+        $history->action = $action;
+        $history->id_user = auth()->id();
+        $history->description = $description;
+        $history->save();
+    }
+
     public function index($id)
     {
         try {
@@ -24,7 +36,7 @@ class MeetingParticipantController extends BaseController
             abort(404);
         }
 
-        $participants = MeetingParticipant::where('id_meeting', $meeting->id)->with('user')->paginate(15);
+        $participants = MeetingParticipant::where('id_meeting', $meeting->id)->with('user')->paginate(3);
 
         $data = [
             'subtitle' => 'Participantes da reunião',
@@ -93,6 +105,13 @@ class MeetingParticipantController extends BaseController
         $participant->role = $validated['role'];
         $participant->attendance = $validated['attendance'];
         $participant->save();
+
+        $this->logHistory(
+            'meeting_participant_attendance',
+            $participant->id,
+            'create',
+            'Participante criado com presenca inicial: ' . $participant->attendance . '.'
+        );
 
         return redirect()->route('meeting.participant.index', ['id' => Crypt::encrypt($meeting->id)])
             ->with('message', 'Participante adicionado com sucesso.');
@@ -247,8 +266,16 @@ class MeetingParticipantController extends BaseController
             'attendance' => 'required|in:present,absent',
         ], $messages);
 
+        $oldAttendance = $participant->attendance;
         $participant->attendance = $validated['attendance'];
         $participant->save();
+
+        $this->logHistory(
+            'meeting_participant_attendance',
+            $participant->id,
+            'update',
+            'Presenca alterada de ' . $oldAttendance . ' para ' . $participant->attendance . '.'
+        );
 
         return redirect()->route('meeting.participant.index', ['id' => Crypt::encrypt($meeting->id)])
             ->with('message', 'Presenca atualizada com sucesso.');

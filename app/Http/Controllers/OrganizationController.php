@@ -21,7 +21,7 @@ class OrganizationController extends BaseController
             $query->where('slug', 'like', '%' . $request->slug . '%');
         }
 
-        $organizations = $query->orderBy('name', 'asc')->paginate(15);
+        $organizations = $query->orderBy('name', 'asc')->paginate(3);
 
         $data = [
             'subtitle' => 'Organizacoes',

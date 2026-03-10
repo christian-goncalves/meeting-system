@@ -18,4 +18,9 @@ class Meeting extends Model
     {
         return $this->belongsTo(User::class, 'id_created_by');
     }
+
+    public function attachments()
+    {
+        return $this->hasMany(MeetingAttachment::class, 'id_meeting');
+    }
 }

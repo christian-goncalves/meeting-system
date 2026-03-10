@@ -8,6 +8,8 @@ use App\Models\MeetingParticipant;
 use App\Models\MeetingAgenda;
 use App\Models\MeetingMinute;
 use App\Models\MeetingAction;
+use App\Models\History;
+use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Crypt;
@@ -34,6 +36,27 @@ class MeetingController extends BaseController
         return in_array($newStatus, $allowedTransitions[$currentStatus], true);
     }
 
+    private function logHistory($entityType, $entityId, $action, $description)
+    {
+        $history = new History();
+        $history->entity_type = $entityType;
+        $history->entity_id = $entityId;
+        $history->action = $action;
+        $history->id_user = auth()->id();
+        $history->description = $description;
+        $history->save();
+    }
+
+    private function createNotification($idUser, $title, $message)
+    {
+        $notification = new Notification();
+        $notification->id_user = $idUser;
+        $notification->title = $title;
+        $notification->message = $message;
+        $notification->is_read = false;
+        $notification->save();
+    }
+
     public function index(Request $request)
     {
         $query = Meeting::with(['organization']);
@@ -54,7 +77,7 @@ class MeetingController extends BaseController
             $query->where('id_organization', $request->id_organization);
         }
 
-        $meetings = $query->orderBy('meeting_date', 'desc')->paginate(15);
+        $meetings = $query->orderBy('meeting_date', 'desc')->paginate(3);
 
         $data = [
             'subtitle' => 'Reunioes',
@@ -110,6 +133,12 @@ class MeetingController extends BaseController
         $meeting->id_created_by = auth()->id();
         $meeting->save();
 
+        $this->createNotification(
+            auth()->id(),
+            'Reuniao criada',
+            'A reuniao "' . $meeting->title . '" foi criada com sucesso.'
+        );
+
         $data = [
             'subtitle' => 'Reuniao Criada',
             'message' => 'Reuniao criada com sucesso.',
@@ -151,6 +180,50 @@ class MeetingController extends BaseController
         ];
 
         return view('meeting.details', $data);
+    }
+
+    public function export($id)
+    {
+        try {
+            $decryptedId = Crypt::decrypt($id);
+        } catch (\Exception $e) {
+            abort(404);
+        }
+
+        $meeting = Meeting::with(['organization'])->find($decryptedId);
+        if (!$meeting) {
+            abort(404);
+        }
+
+        $participants = MeetingParticipant::where('id_meeting', $meeting->id)
+            ->with('user')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $agendas = MeetingAgenda::where('id_meeting', $meeting->id)
+            ->orderBy('sort_order', 'asc')
+            ->get();
+
+        $minutes = MeetingMinute::where('id_meeting', $meeting->id)
+            ->with('user')
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        $actions = MeetingAction::where('id_meeting', $meeting->id)
+            ->with('user')
+            ->orderBy('due_date', 'asc')
+            ->get();
+
+        $data = [
+            'subtitle' => 'Exportacao da Reuniao',
+            'meeting' => $meeting,
+            'participants' => $participants,
+            'agendas' => $agendas,
+            'minutes' => $minutes,
+            'actions' => $actions,
+        ];
+
+        return view('meeting.export', $data);
     }
 
     public function edit($id)
@@ -211,7 +284,9 @@ class MeetingController extends BaseController
             'status.in' => 'O status da reuniao e invalido.',
         ]);
 
-        if (!$this->canTransitionStatus($meeting->status, $validated['status'])) {
+        $oldStatus = $meeting->status;
+
+        if (!$this->canTransitionStatus($oldStatus, $validated['status'])) {
             return redirect()->back()
                 ->withInput()
                 ->with('server_error', 'Transicao de status invalida para esta reuniao.');
@@ -224,6 +299,15 @@ class MeetingController extends BaseController
         $meeting->location = $validated['location'];
         $meeting->status = $validated['status'];
         $meeting->save();
+
+        if ($oldStatus !== $meeting->status) {
+            $this->logHistory(
+                'meeting_status',
+                $meeting->id,
+                'update',
+                'Status alterado de ' . $oldStatus . ' para ' . $meeting->status . '.'
+            );
+        }
 
         return redirect()->route('meeting.index')
             ->with('message', 'Reuniao atualizada com sucesso.');
@@ -250,6 +334,13 @@ class MeetingController extends BaseController
         $meeting->status = 'in_progress';
         $meeting->save();
 
+        $this->logHistory(
+            'meeting_status',
+            $meeting->id,
+            'start',
+            'Reuniao iniciada. Status alterado para in_progress.'
+        );
+
         return redirect()->route('meeting.details', ['id' => Crypt::encrypt($meeting->id)])
             ->with('message', 'Reuniao iniciada com sucesso.');
     }
@@ -274,6 +365,26 @@ class MeetingController extends BaseController
 
         $meeting->status = 'finished';
         $meeting->save();
+
+        $this->logHistory(
+            'meeting_status',
+            $meeting->id,
+            'finish',
+            'Reuniao encerrada. Status alterado para finished.'
+        );
+
+        $participantUsers = MeetingParticipant::where('id_meeting', $meeting->id)->pluck('id_user')->toArray();
+        if (!in_array($meeting->id_created_by, $participantUsers)) {
+            $participantUsers[] = $meeting->id_created_by;
+        }
+
+        foreach ($participantUsers as $participantUserId) {
+            $this->createNotification(
+                $participantUserId,
+                'Reuniao finalizada',
+                'A reuniao "' . $meeting->title . '" foi finalizada.'
+            );
+        }
 
         return redirect()->route('meeting.details', ['id' => Crypt::encrypt($meeting->id)])
             ->with('message', 'Reuniao encerrada com sucesso.');

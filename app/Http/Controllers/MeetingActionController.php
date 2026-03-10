@@ -5,12 +5,52 @@ namespace App\Http\Controllers;
 use App\Models\Meeting;
 use App\Models\MeetingAction;
 use App\Models\MeetingParticipant;
+use App\Models\History;
+use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Routing\Controller as BaseController;
 
 class MeetingActionController extends BaseController
 {
+    private function logHistory($entityType, $entityId, $action, $description)
+    {
+        $history = new History();
+        $history->entity_type = $entityType;
+        $history->entity_id = $entityId;
+        $history->action = $action;
+        $history->id_user = auth()->id();
+        $history->description = $description;
+        $history->save();
+    }
+
+    private function createNotification($idUser, $title, $message)
+    {
+        $notification = new Notification();
+        $notification->id_user = $idUser;
+        $notification->title = $title;
+        $notification->message = $message;
+        $notification->is_read = false;
+        $notification->save();
+    }
+
+    private function shouldNotifyDueDateSoon($dueDate, $status)
+    {
+        if ($status === 'completed') {
+            return false;
+        }
+
+        $dueTimestamp = strtotime($dueDate);
+        if (!$dueTimestamp) {
+            return false;
+        }
+
+        $now = time();
+        $oneDayAhead = $now + (24 * 60 * 60);
+
+        return $dueTimestamp >= $now && $dueTimestamp <= $oneDayAhead;
+    }
+
     public function index($id, Request $request)
     {
         try {
@@ -38,7 +78,7 @@ class MeetingActionController extends BaseController
             $query->where('id_user', $request->id_user);
         }
 
-        $actions = $query->orderBy('due_date', 'asc')->paginate(15);
+        $actions = $query->orderBy('due_date', 'asc')->paginate(3);
 
         $data = [
             'subtitle' => 'Ações da Reunião',
@@ -130,6 +170,27 @@ class MeetingActionController extends BaseController
         $action->status = $validated['status'];
         $action->save();
 
+        $this->logHistory(
+            'meeting_action',
+            $action->id,
+            'create',
+            'Acao criada: ' . $action->title . '.'
+        );
+
+        $this->createNotification(
+            $action->id_user,
+            'Acao atribuida',
+            'Uma acao foi atribuida a voce: ' . $action->title . '.'
+        );
+
+        if ($this->shouldNotifyDueDateSoon($action->due_date, $action->status)) {
+            $this->createNotification(
+                $action->id_user,
+                'Acao proxima do vencimento',
+                'A acao "' . $action->title . '" esta proxima do vencimento.'
+            );
+        }
+
         return redirect()->route('meeting.action.index', ['id' => Crypt::encrypt($meeting->id)])
             ->with('message', 'Ação adicionada com sucesso.');
     }
@@ -149,6 +210,13 @@ class MeetingActionController extends BaseController
         }
 
         $action->delete();
+
+        $this->logHistory(
+            'meeting_action',
+            $action->id,
+            'delete',
+            'Acao removida: ' . $action->title . '.'
+        );
 
         return redirect()->route('meeting.action.index', ['id' => Crypt::encrypt($idMeetingDec)])
             ->with('message', 'Ação removida com sucesso.');
@@ -239,12 +307,34 @@ class MeetingActionController extends BaseController
                 ->with('server_error', 'O responsável deve ser um participante da reuniao.');
         }
 
+        $oldTitle = $action->title;
         $action->id_user = $validated['id_user'];
         $action->title = $validated['title'];
         $action->description = $validated['description'];
         $action->due_date = $validated['due_date'];
         $action->status = $validated['status'];
         $action->save();
+
+        $this->logHistory(
+            'meeting_action',
+            $action->id,
+            'update',
+            'Acao atualizada: ' . $oldTitle . ' -> ' . $action->title . '.'
+        );
+
+        $this->createNotification(
+            $action->id_user,
+            'Acao atribuida',
+            'Uma acao foi atribuida/atualizada para voce: ' . $action->title . '.'
+        );
+
+        if ($this->shouldNotifyDueDateSoon($action->due_date, $action->status)) {
+            $this->createNotification(
+                $action->id_user,
+                'Acao proxima do vencimento',
+                'A acao "' . $action->title . '" esta proxima do vencimento.'
+            );
+        }
 
         return redirect()->route('meeting.action.index', ['id' => Crypt::encrypt($meeting->id)])
             ->with('message', 'Ação atualizada com sucesso.');

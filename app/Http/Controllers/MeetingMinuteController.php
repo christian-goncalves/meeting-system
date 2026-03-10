@@ -4,12 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\Meeting;
 use App\Models\MeetingMinute;
+use App\Models\History;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Routing\Controller as BaseController;
 
 class MeetingMinuteController extends BaseController
 {
+    private function logHistory($entityType, $entityId, $action, $description)
+    {
+        $history = new History();
+        $history->entity_type = $entityType;
+        $history->entity_id = $entityId;
+        $history->action = $action;
+        $history->id_user = auth()->id();
+        $history->description = $description;
+        $history->save();
+    }
+
     public function index($id)
     {
         try {
@@ -23,7 +35,7 @@ class MeetingMinuteController extends BaseController
             abort(404);
         }
 
-        $minutes = MeetingMinute::where('id_meeting', $meeting->id)->with('user')->orderBy('created_at', 'asc')->paginate(15);
+        $minutes = MeetingMinute::where('id_meeting', $meeting->id)->with('user')->orderBy('created_at', 'asc')->paginate(3);
 
         $data = [
             'subtitle' => 'Atas da Reunião',
@@ -96,6 +108,13 @@ class MeetingMinuteController extends BaseController
         $minute->content = $validated['content'];
         $minute->save();
 
+        $this->logHistory(
+            'meeting_minute',
+            $minute->id,
+            'create',
+            'Ata criada para a reuniao ' . $meeting->id . '.'
+        );
+
         return redirect()->route('meeting.minute.index', ['id' => Crypt::encrypt($meeting->id)])
             ->with('message', 'Ata adicionada com sucesso.');
     }
@@ -115,6 +134,13 @@ class MeetingMinuteController extends BaseController
         }
 
         $minute->delete();
+
+        $this->logHistory(
+            'meeting_minute',
+            $minute->id,
+            'delete',
+            'Ata removida da reuniao ' . $idMeetingDec . '.'
+        );
 
         return redirect()->route('meeting.minute.index', ['id' => Crypt::encrypt($idMeetingDec)])
             ->with('message', 'Ata removida com sucesso.');
@@ -176,8 +202,16 @@ class MeetingMinuteController extends BaseController
             'content' => 'required|min:3',
         ], $messages);
 
+        $oldContent = $minute->content;
         $minute->content = $validated['content'];
         $minute->save();
+
+        $this->logHistory(
+            'meeting_minute',
+            $minute->id,
+            'update',
+            'Ata atualizada. Conteudo anterior: ' . substr($oldContent, 0, 60) . '...'
+        );
 
         return redirect()->route('meeting.minute.index', ['id' => Crypt::encrypt($meeting->id)])
             ->with('message', 'Ata atualizada com sucesso.');

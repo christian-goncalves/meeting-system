@@ -46,6 +46,8 @@
                         <td>{{ $m->created_at }}</td>
                         <td>
                             <a href="{{ route('meeting.minute.edit', ['meetingId' => Crypt::encrypt($meeting->id), 'minuteId' => Crypt::encrypt($m->id)]) }}">Editar</a>
+                            |
+                            <a href="{{ route('meeting.minute.comment.index', ['meetingId' => Crypt::encrypt($meeting->id), 'minuteId' => Crypt::encrypt($m->id)]) }}">Comentarios</a>
                             <form method="POST" action="{{ route('meeting.minute.destroy.submit', ['meetingId' => Crypt::encrypt($meeting->id), 'minuteId' => Crypt::encrypt($m->id)]) }}">
                                 @csrf
                                 <button type="submit" onclick="return confirm('Tem certeza que deseja remover este registro?')">Remover</button>

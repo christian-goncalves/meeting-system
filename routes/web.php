@@ -6,6 +6,9 @@ use App\Http\Controllers\MeetingParticipantController;
 use App\Http\Controllers\MeetingAgendaController;
 use App\Http\Controllers\MeetingActionController;
 use App\Http\Controllers\MeetingMinuteController;
+use App\Http\Controllers\MeetingMinuteCommentController;
+use App\Http\Controllers\MeetingAttachmentController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,10 +31,14 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/meeting/create', [MeetingController::class, 'createMeeting'])->name('meeting.create');
     Route::post('/meeting/create', [MeetingController::class, 'createSubmit'])->name('meeting.create.submit');
     Route::get('/meeting/details/{id}', [MeetingController::class, 'meetingDetails'])->name('meeting.details');
+    Route::get('/meeting/{id}/export', [MeetingController::class, 'export'])->name('meeting.export');
     Route::get('/meeting/edit/{id}', [MeetingController::class, 'edit'])->name('meeting.edit');
     Route::post('/meeting/edit/{id}', [MeetingController::class, 'editSubmit'])->name('meeting.edit.submit');
     Route::post('/meeting/{id}/start', [MeetingController::class, 'startSubmit'])->name('meeting.start.submit');
     Route::post('/meeting/{id}/finish', [MeetingController::class, 'finishSubmit'])->name('meeting.finish.submit');
+    Route::get('/meeting/{id}/attachments', [MeetingAttachmentController::class, 'index'])->name('meeting.attachment.index');
+    Route::get('/meeting/{id}/attachments/create', [MeetingAttachmentController::class, 'create'])->name('meeting.attachment.create');
+    Route::post('/meeting/{id}/attachments/create', [MeetingAttachmentController::class, 'createSubmit'])->name('meeting.attachment.create.submit');
 
     // Meeting participants
     Route::get('/meeting/{id}/participants', [MeetingParticipantController::class, 'index'])->name('meeting.participant.index');
@@ -58,6 +65,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/meeting/{meetingId}/minutes/{minuteId}/edit', [MeetingMinuteController::class, 'edit'])->name('meeting.minute.edit');
     Route::post('/meeting/{meetingId}/minutes/{minuteId}/edit', [MeetingMinuteController::class, 'editSubmit'])->name('meeting.minute.edit.submit');
     Route::post('/meeting/{meetingId}/minutes/{minuteId}/delete', [MeetingMinuteController::class, 'destroySubmit'])->name('meeting.minute.destroy.submit');
+    Route::get('/meeting/{meetingId}/minutes/{minuteId}/comments', [MeetingMinuteCommentController::class, 'index'])->name('meeting.minute.comment.index');
+    Route::post('/meeting/{meetingId}/minutes/{minuteId}/comments/create', [MeetingMinuteCommentController::class, 'createSubmit'])->name('meeting.minute.comment.create.submit');
 
     // Meeting actions
     Route::get('/meeting/{id}/actions', [MeetingActionController::class, 'index'])->name('meeting.action.index');
@@ -66,4 +75,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/meeting/{meetingId}/actions/{actionId}/edit', [MeetingActionController::class, 'edit'])->name('meeting.action.edit');
     Route::post('/meeting/{meetingId}/actions/{actionId}/edit', [MeetingActionController::class, 'editSubmit'])->name('meeting.action.edit.submit');
     Route::post('/meeting/{meetingId}/actions/{actionId}/delete', [MeetingActionController::class, 'destroySubmit'])->name('meeting.action.destroy.submit');
+
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notification.index');
 });

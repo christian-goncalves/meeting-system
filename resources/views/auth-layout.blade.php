@@ -31,6 +31,9 @@
 </head>
 <body>
     @auth
+        <p>
+            <a href="{{ route('notification.index') }}">Notificacoes</a>
+        </p>
         <form action="{{ route('logout.submit') }}" method="post">
             @csrf
             <button type="submit">Sair</button>

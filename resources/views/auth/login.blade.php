@@ -1,25 +1,37 @@
-@extends('auth-layout')
+<x-layouts.guest-layout subtitle="{{ empty($subtitle) ? '' : $subtitle }}">
 
-@section('content')
-    <h1>{{ $subtitle }}</h1>
+    <div class="flex flex-col justify-center h-screen items-center">
 
-    {!! showServerError() !!}
+        <div class="main-card w-full max-w-md">
 
-    <form action="{{ route('login.submit') }}" method="post">
-        @csrf
+            <div class="flex justify-center items-center mb-8">
+                <img src="{{ asset('assets/images/favicon.png') }}" class="w-10 h-10 me-2" alt="Logo">
+                <h3 class="text-3xl uppercase">{{ config('app.name') }}</h3>
+            </div>
 
-        <div>
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" value="{{ old('email') }}">
-            {!! showValidationError('email', $errors) !!}
+            <form action="{{ route('login.submit') }}" method="post" novalidate>
+                @csrf
+
+                <div class="mb-4">
+                    <label for="email" class="label">Email</label>
+                    <input type="email" class="input w-full" id="email" name="email" placeholder="Email" value="{{ old('email') }}">
+                    {!! showValidationError('email', $errors) !!}
+                    {!! showServerError() !!}
+                </div>
+
+                <div class="mb-4">
+                    <label for="password" class="label">Senha</label>
+                    <input type="password" class="input w-full" id="password" name="password" placeholder="Senha">
+                    {!! showValidationError('password', $errors) !!}
+                </div>
+
+                <div class="text-center">
+                    <button type="submit" class="btn w-full">Entrar</button>
+                </div>
+            </form>
+
         </div>
 
-        <div>
-            <label for="password">Senha</label>
-            <input type="password" id="password" name="password">
-            {!! showValidationError('password', $errors) !!}
-        </div>
+    </div>
 
-        <button type="submit">Entrar</button>
-    </form>
-@endsection
+</x-layouts.guest-layout>
